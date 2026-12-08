@@ -18,7 +18,7 @@
 
 import * as fs from "fs"
 import { Type, Specification, Definition } from "../idl-node"
-import { filenamePrefix, filename, filenameLocal, hasNative, hasValueType, writeIndent, FileType, writtenName } from "../util"
+import { filenamePrefix, filename, filenameLocal, hasNative, hasValueType, writeDoc, writeIndent, operationDoc, FileType, writtenName } from "../util"
 import { typeIDLtoTS } from "./typeIDLtoTS"
 
 export function writeTSValueType(specification: Specification): void {
@@ -62,6 +62,7 @@ function writeTSValueTypeDefinitions(out: fs.WriteStream, definitions: Definitio
                 let value_dcl = definition
                 let identifier = value_dcl.name
 
+                writeDoc(out, value_dcl.doc, indent)
                 writeIndent(out, indent)
                 out.write(`export interface ${identifier} extends value.${prefix}${identifier}`) // FIXME: namespace
 
@@ -77,6 +78,7 @@ function writeTSValueTypeDefinitions(out: fs.WriteStream, definitions: Definitio
                         let op_decl = value_element
                         let op_identifier = op_decl.name
                         let parameter_decls = op_decl.params
+                        writeDoc(out, operationDoc(op_decl), indent + 1)
                         writeIndent(out, indent + 1)
                         out.write(op_identifier + "(")
                         let comma = false
