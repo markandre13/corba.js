@@ -14,6 +14,7 @@ export function typeIDLtoGIOPTS(
         case Type.SYN_SCOPED_NAME:
             return typeIDLtoGIOPTS(type.target, arg, filetype)
         case Type.TKN_VALUETYPE:
+        case Type.SYN_VALUE_FORWARD_DECL:
             return arg === undefined ? `decoder.value("${type.name}")` : `encoder.value(${arg})`
         case Type.SYN_INTERFACE:
             name = "object"

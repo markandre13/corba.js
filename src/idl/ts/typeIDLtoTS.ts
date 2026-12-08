@@ -25,6 +25,7 @@ export function typeIDLtoTS(type: TypeNode | undefined, filetype: FileType = Fil
             let name: string
             switch (target.type) {
                 case Type.TKN_VALUETYPE:
+                case Type.SYN_VALUE_FORWARD_DECL:
                     if (filetype !== FileType.VALUETYPE && filetype !== FileType.VALUE) {
                         name = `valuetype${absolutePrefix}.${relativeName}`
                     } else {

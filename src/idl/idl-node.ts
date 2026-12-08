@@ -99,6 +99,7 @@ export enum Type {
     SYN_ANNOTAION,
     SYN_SCOPED_NAME,
     SYN_ENUMERATOR,
+    SYN_VALUE_FORWARD_DECL,
 
     // synthetic tokens combining other tokens
     SYN_LONGLONG,
@@ -168,6 +169,7 @@ export type Declaration =
     | ModuleDecl
     | InterfaceDecl
     | ValueTypeDecl
+    | ValueForwardDecl
     | NativeDecl
     | ExceptionDecl
 
@@ -263,6 +265,13 @@ export type ValueTypeDecl = {
     doc?: string[]
 }
 
+export type ValueForwardDecl = {
+    type: Type.SYN_VALUE_FORWARD_DECL
+    name: string
+    modifier?: Type.TKN_ABSTRACT
+    doc?: string[]
+}
+
 export type Operation = {
     type: Type.SYN_OPERATION_DECLARATION
     oneway: boolean
@@ -304,6 +313,7 @@ export type Definition =
     | ModuleDecl
     | InterfaceDecl
     | ValueTypeDecl
+    | ValueForwardDecl
     | TypedefDecl
     | StructDecl
     | UnionDecl

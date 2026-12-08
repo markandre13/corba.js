@@ -109,6 +109,7 @@ export function defaultValueIDLtoTS(type: TypeSpec | undefined, filetype: FileTy
         case Type.SYN_SCOPED_NAME:
             switch (type.target.type) {
                 case Type.TKN_VALUETYPE:
+                case Type.SYN_VALUE_FORWARD_DECL:
                 case Type.SYN_INTERFACE:
                 case Type.TKN_STRUCT:
                 case Type.TKN_UNION:

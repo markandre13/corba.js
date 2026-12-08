@@ -19,7 +19,7 @@
 import {
     Type, Token, Annotation, Specification, Definition, BaseType, StringType, SequenceType, ScopedName,
     TypeSpec, Declaration, Member, StructDecl, ExceptionDecl, Enumerator, EnumDecl, SwitchCase, UnionDecl,
-    TypedefDecl, NativeDecl, ModuleDecl, InterfaceDecl, ValueTypeDecl, Operation, Attribute, StateMember,
+    TypedefDecl, NativeDecl, ModuleDecl, InterfaceDecl, ValueTypeDecl, ValueForwardDecl, Operation, Attribute, StateMember,
     Parameter, Export
 } from "./idl-node"
 import { Lexer, describeToken } from "./idl-lexer"
@@ -274,8 +274,11 @@ function scoped_name(): ScopedName | undefined {
 }
 
 // 13
-function value(): ValueTypeDecl | undefined {
+function value(): ValueTypeDecl | ValueForwardDecl | undefined {
     let t0
+    t0 = value_forward_dcl()
+    if (t0 !== undefined)
+        return t0
     t0 = value_dcl()
     if (t0 !== undefined)
         return t0
@@ -285,15 +288,50 @@ function value(): ValueTypeDecl | undefined {
     t0 = value_box_dcl()
     if (t0 !== undefined)
         return t0
-    t0 = value_forward_dcl()
-    if (t0 !== undefined)
-        return t0
     return undefined
 }
 
 // 14
-function value_forward_dcl(): ValueTypeDecl | undefined {
-    return undefined
+// forward declaration for valuetype
+// <value_forward_dcl> ::=[ “abstract” ] “valuetype” <identifier>
+function value_forward_dcl(): ValueForwardDecl | undefined {
+    const doc = docBefore()
+    const t0 = lexer.lex()
+    if (t0 === undefined) {
+        return undefined
+    }
+    let modifier: Type.TKN_ABSTRACT | undefined = undefined
+    let t1: Token | undefined = t0
+    if (t0.type === Type.TKN_ABSTRACT) {
+        modifier = t0.type
+        t1 = lexer.lex()
+    }
+    if (t1 === undefined || t1.type !== Type.TKN_VALUETYPE) {
+        lexer.unlex(t1)
+        if (modifier !== undefined)
+            lexer.unlex(t0)
+        return undefined
+    }
+
+    const t2 = identifier()
+    if (t2 === undefined)
+        throw Error("expected an identifier after valuetype")
+
+    const t3 = lexer.lex()
+    if (t3 === undefined || t3.type !== Type.TKN_TEXT || t3.text !== ";") {
+        // a full definition, value_dcl() parses it from the 'valuetype' keyword on
+        lexer.unlex(t3)
+        lexer.unlex(t2)
+        lexer.unlex(t1)
+        if (modifier !== undefined)
+            lexer.unlex(t0)
+        return undefined
+    }
+    lexer.unlex(t3)
+
+    const node: ValueForwardDecl = { type: Type.SYN_VALUE_FORWARD_DECL, name: t2.text!, modifier, doc }
+    scoper.addType(node.name, node)
+    return node
 }
 
 // 15
@@ -1398,6 +1436,7 @@ function find_in_module(module: ModuleDecl, name: string): Declaration | undefin
             case Type.TKN_MODULE:
             case Type.TKN_NATIVE:
             case Type.TKN_VALUETYPE:
+            case Type.SYN_VALUE_FORWARD_DECL:
             case Type.SYN_INTERFACE:
             case Type.TKN_STRUCT:
             case Type.TKN_UNION:
@@ -1466,8 +1505,19 @@ class Scope {
         this.types = new Map<string, Entry>()
     }
     addType(name: string, target: Declaration | Enumerator): void {
-        if (this.types.has(name))
+        const existing = this.types.get(name)
+        if (existing !== undefined) {
+            // a valuetype may be forward declared, the definition then replaces the forward declaration
+            const existingType = existing.target.type
+            if (target.type === Type.SYN_VALUE_FORWARD_DECL &&
+                (existingType === Type.SYN_VALUE_FORWARD_DECL || existingType === Type.TKN_VALUETYPE))
+                return
+            if (target.type === Type.TKN_VALUETYPE && existingType === Type.SYN_VALUE_FORWARD_DECL) {
+                this.types.set(name, { target, scope: this.node })
+                return
+            }
             throw Error("duplicate typename '" + name + "'")
+        }
         this.types.set(name, { target, scope: this.node })
     }
     getType(name: string): Entry | undefined {

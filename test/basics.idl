@@ -28,8 +28,32 @@ valuetype Size {
     public double width, height;
 };
 
+struct RGBA {
+    octet r, g, b;
+    octet a;
+};
+
+enum AttributeType {
+    STROKE_RGBA,
+    FILL_RGBA,
+    STROKE_WIDTH,
+    RELATED_FIGURES
+};
+
+// forward declaration
+valuetype Figure;
+
+union Attribute switch(AttributeType) {
+    case STROKE_RGBA: RGBA strokeRGBA;
+    case FILL_RGBA: RGBA fillRGBA;
+    case STROKE_WIDTH: double strokeWidth;
+    case RELATED_FIGURES: sequence<Figure> relatedFigures;
+};
+typedef sequence<Attribute> AttributeSeq;
+
 valuetype Figure {
     public unsigned long id;
+    // public sequence<Attribute> attributes;
 };
 
 valuetype Rectangle: Figure {
@@ -40,22 +64,6 @@ valuetype Rectangle: Figure {
 valuetype FigureModel {
     public sequence<Figure> data;
 };
-
-enum AttributeType {
-    STROKE_RGBA,
-    FILL_RGBA,
-    STROKE_WIDTH
-};
-struct RGBA {
-    octet r, g, b;
-    octet a;
-};
-union Attribute switch(AttributeType) {
-    case STROKE_RGBA: RGBA strokeRGBA;
-    case FILL_RGBA: RGBA fillRGBA;
-    case STROKE_WIDTH: double strokeWidth;
-};
-typedef sequence<Attribute> AttributeSeq;
 
 interface Client {
     short methodC(); // return type is to be able to drop 'oneway'
